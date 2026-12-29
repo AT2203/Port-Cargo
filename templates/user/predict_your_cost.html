@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predict your cost — PortCargo</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/shared/workspace.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', path='css/user/user.css') }}" />
+</head>
+<body class="workspace-page user-page estimator-page">
+  <header class="workspace-topbar">
+    <a class="brand" href="/" aria-label="PortCargo home">
+      <span class="brand-mark">P</span><span class="brand-name">PORT<span>CARGO</span></span>
+    </a>
+    <div class="topbar-right">
+      <span class="secure-label"><span></span> Secure workspace</span>
+      <span class="topbar-divider"></span>
+      <details class="workspace-menu">
+        <summary aria-label="Open dashboard menu">
+          <span class="avatar">{{ user.full_name[0]|upper }}</span>
+          <span class="menu-user">{{ user.full_name }}<small>Officer workspace</small></span>
+          <span class="menu-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="workspace-menu-panel">
+          <a href="/dashboard">Overview</a>
+          <a href="/predict-cost" aria-current="page">New estimate</a>
+          <a href="/estimates">Estimate history</a>
+          <form action="/logout" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="signout-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="workspace-main estimator-main">
+    <div class="page-overline"><span class="overline-line"></span> OPERATIONS / COST ESTIMATOR</div>
+    <section class="estimator-intro">
+      <p class="role-badge"><span></span> OFFICER / EXECUTIVE</p>
+      <h1>Estimate a handling job.</h1>
+      <p>Capture the cargo, operation, workforce and equipment details. Your estimate is saved to your history and routed to the COO for review.</p>
+    </section>
+
+    {% if estimate_id %}
+    <div class="correction-banner" role="status">
+      <span class="correction-banner-icon" aria-hidden="true">!</span>
+      <div><strong>Corrections requested for {{ estimate_id }}</strong><p>Update the submitted details below and resubmit for COO review.</p></div>
+    </div>
+    {% endif %}
+
+    <div class="estimator-layout">
+      <form class="prediction-form" action="/predict-cost" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        {% if estimate_id %}<input type="hidden" name="estimate_id" value="{{ estimate_id }}" />{% endif %}
+        <div class="form-progress" aria-live="polite">
+          <div class="form-progress-heading"><strong>Estimate details</strong><span id="form-progress-label">Complete required fields</span></div>
+          <div class="form-progress-track"><i id="form-progress-bar"></i></div>
+        </div>
+
+        <fieldset class="prediction-section">
+          <legend><span>01</span> Cargo details</legend>
+          <div class="prediction-grid">
+            <label class="field">
+              <span>Cargo type</span>
+              <select id="cargo-type" name="cargo_type" required>
+                <option value="">Select cargo type</option>
+                <option value="Bagged cargo">Bagged cargo</option>
+                <option value="Dry bulk">Dry bulk</option>
+                <option value="Liquid bulk">Liquid bulk</option>
+                <option value="General cargo">General cargo</option>
+                <option value="Containerized cargo">Containerized cargo</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Cargo subtype</span>
+              <select id="cargo-subtype" name="cargo_subtype" required disabled>
+                <option value="">Choose a cargo type first</option>
+                <option value="Standard commodity bags" data-cargo-type="Bagged cargo">Standard commodity bags</option>
+                <option value="Jumbo bags" data-cargo-type="Bagged cargo">Jumbo bags</option>
+                <option value="Low-density agribulk" data-cargo-type="Dry bulk">Low-density agribulk</option>
+                <option value="High-density minerals" data-cargo-type="Dry bulk">High-density minerals</option>
+                <option value="Liquefied gas" data-cargo-type="Liquid bulk">Liquefied gas</option>
+                <option value="Petroleum and crude" data-cargo-type="Liquid bulk">Petroleum and crude</option>
+                <option value="Standard breakbulk" data-cargo-type="General cargo">Standard breakbulk</option>
+                <option value="Heavy lift / project cargo" data-cargo-type="General cargo">Heavy lift / project cargo</option>
+                <option value="Standard dry container" data-cargo-type="Containerized cargo">Standard dry container</option>
+                <option value="Reefer container" data-cargo-type="Containerized cargo">Reefer container</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Cargo quantity</span>
+              <input type="number" name="cargo_quantity" min="0.01" step="any" placeholder="Enter quantity" value="{{ form_values.get('cargo_quantity', '') }}" required />
+            </label>
+            <label class="field">
+              <span>Quantity unit</span>
+              <select id="quantity-unit" name="quantity_unit" required disabled>
+                <option value="">Select a cargo subtype first</option>
+              </select>
+              <small>Keep quantity and unit paired; no conversion is applied.</small>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="prediction-section">
+          <legend><span>02</span> Operation details</legend>
+          <div class="prediction-grid">
+            <label class="field"><span>Operation type</span>
+              <select name="operation_type" required>
+                <option value="">Select operation</option>
+                <option value="Loading">Loading</option>
+                <option value="Unloading">Unloading</option>
+              </select>
+            </label>
+            <label class="field"><span>Handling method</span>
+              <select name="handling_method" required>
+                <option value="">Select method</option>
+                <option value="Manual">Manual</option>
+                <option value="Semi-mechanical">Semi-mechanical</option>
+                <option value="Mechanical">Mechanical</option>
+              </select>
+            </label>
+            <label class="field"><span>Handling arrangement</span>
+              <select name="handling_arrangement" required>
+                <option value="">Select arrangement</option>
+                <option value="Ship to truck">Ship to truck</option>
+                <option value="Truck to ship">Truck to ship</option>
+                <option value="Ship to yard">Ship to yard</option>
+                <option value="Yard to ship">Yard to ship</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Total working hours</span>
+              <input type="number" name="working_hours" min="0.1" step="0.1" placeholder="Hours" value="{{ form_values.get('working_hours', '') }}" required />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="prediction-section">
+          <legend><span>03</span> Labour details</legend>
+          <div class="prediction-grid prediction-grid--four">
+            <label class="field"><span>General labourers</span><input type="number" name="general_labourers" min="0" step="1" value="{{ form_values.get('general_labourers', '0') }}" required /></label>
+            <label class="field"><span>Crane operators</span><input type="number" name="crane_operators" min="0" step="1" value="{{ form_values.get('crane_operators', '0') }}" required /></label>
+            <label class="field"><span>Payloader operators</span><input type="number" name="payloader_operators" min="0" step="1" value="{{ form_values.get('payloader_operators', '0') }}" required /></label>
+            <label class="field"><span>Forklift operators</span><input type="number" name="forklift_operators" min="0" step="1" value="{{ form_values.get('forklift_operators', '0') }}" required /></label>
+            <label class="field"><span>Reach stacker operators</span><input type="number" name="reach_stacker_operators" min="0" step="1" value="{{ form_values.get('reach_stacker_operators', '0') }}" required /></label>
+            <label class="field"><span>Prime mover operators</span><input type="number" name="prime_mover_operators" min="0" step="1" value="{{ form_values.get('prime_mover_operators', '0') }}" required /></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="prediction-section">
+          <legend><span>04</span> Equipment and fuel</legend>
+          <div class="prediction-grid prediction-grid--four">
+            <label class="field"><span>Crane count</span><input type="number" name="crane_count" min="0" step="1" value="{{ form_values.get('crane_count', '0') }}" required /></label>
+            <label class="field"><span>Crane operating hours</span><input type="number" name="crane_operating_hours" min="0" step="0.1" value="{{ form_values.get('crane_operating_hours', '0') }}" required /></label>
+            <label class="field"><span>Payloader count</span><input type="number" name="payloader_count" min="0" step="1" value="{{ form_values.get('payloader_count', '0') }}" required /></label>
+            <label class="field"><span>Payloader operating hours</span><input type="number" name="payloader_operating_hours" min="0" step="0.1" value="{{ form_values.get('payloader_operating_hours', '0') }}" required /></label>
+            <label class="field"><span>Prime mover count</span><input type="number" name="prime_mover_count" min="0" step="1" value="{{ form_values.get('prime_mover_count', '0') }}" required /></label>
+            <label class="field"><span>Prime mover operating hours</span><input type="number" name="prime_mover_operating_hours" min="0" step="0.1" value="{{ form_values.get('prime_mover_operating_hours', '0') }}" required /></label>
+            <label class="field"><span>Trailer count</span><input type="number" name="trailer_count" min="0" step="1" value="{{ form_values.get('trailer_count', '0') }}" required /></label>
+            <label class="field"><span>Trailer operating hours</span><input type="number" name="trailer_operating_hours" min="0" step="0.1" value="{{ form_values.get('trailer_operating_hours', '0') }}" required /></label>
+            <label class="field"><span>Grab quantity</span><input type="number" name="grab_quantity" min="0" step="1" value="{{ form_values.get('grab_quantity', '0') }}" required /></label>
+            <label class="field"><span>Other lifting gear quantity</span><input type="number" name="other_lifting_gear_quantity" min="0" step="1" value="{{ form_values.get('other_lifting_gear_quantity', '0') }}" required /></label>
+            <label class="field"><span>Reefer power consumption (kWh)</span><input type="number" name="reefer_power_consumption_kwh" min="0" step="any" value="{{ form_values.get('reefer_power_consumption_kwh', '0') }}" required /></label>
+            <label class="field"><span>Diesel consumption (litres)</span><input type="number" name="diesel_consumption_litres" min="0" step="any" placeholder="Litres" value="{{ form_values.get('diesel_consumption_litres', '') }}" required /></label>
+          </div>
+        </fieldset>
+
+        <div class="prediction-actions">
+          <a class="back-link" href="/dashboard"><span aria-hidden="true">←</span> Back to workspace</a>
+          <button class="estimate-submit" type="submit">{% if estimate_id %}Resubmit for review{% else %}Submit for COO review{% endif %} <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+
+      <aside class="estimate-panel" aria-live="polite">
+        <p class="estimate-panel-kicker">COST ESTIMATE</p>
+        <h2>Your prediction</h2>
+        <p class="estimate-panel-copy">Your estimate will be calculated and saved with a unique ID, then sent to the COO for review.</p>
+        <div class="estimate-output{% if estimate is not none %} estimate-output--ready{% endif %}">
+          <span>Estimated total handling cost</span>
+          <strong>{% if estimate is not none %}BDT {{ "{:,.2f}".format(estimate) }}{% else %}BDT —{% endif %}</strong>
+        </div>
+        {% if error %}
+        <p class="estimate-feedback estimate-feedback--error" role="alert">{{ error }}</p>
+        {% elif not model_ready %}
+        <p class="estimate-feedback estimate-feedback--error" role="status">The trained prediction model is unavailable. Please contact an administrator.</p>
+        {% elif estimate is not none %}
+        <p class="estimate-feedback" role="status">Estimate ready. Adjust the operation details and submit again to compare.</p>
+        {% else %}
+        <p class="estimate-feedback" role="status">Your estimate will appear here after submission.</p>
+        {% endif %}
+        <div class="estimate-panel-foot"><span class="estimate-status-dot"></span> Private estimate · COO review workflow</div>
+      </aside>
+    </div>
+  </main>
+  <footer class="workspace-footer"><span>PORTCARGO / COST ESTIMATOR</span><span>Secure port team access</span></footer>
+
+  <script>
+    const cargoType = document.getElementById('cargo-type');
+    const cargoSubtype = document.getElementById('cargo-subtype');
+    const quantityUnit = document.getElementById('quantity-unit');
+    const subtypeOptions = Array.from(cargoSubtype.querySelectorAll('option[data-cargo-type]'));
+    const unitsBySubtype = {
+      'Standard commodity bags': ['bags'],
+      'Jumbo bags': ['bags'],
+      'Low-density agribulk': ['MT'],
+      'High-density minerals': ['MT'],
+      'Liquefied gas': ['CBM'],
+      'Petroleum and crude': ['MT', 'CBM'],
+      'Standard breakbulk': ['CBM', 'MT'],
+      'Heavy lift / project cargo': ['pieces'],
+      'Standard dry container': ['FEU_40ft', 'TEU_20ft'],
+      'Reefer container': ['reefer_containers']
+    };
+
+    function updateUnitOptions() {
+      const selectedSubtype = cargoSubtype.value;
+      const units = unitsBySubtype[selectedSubtype] || [];
+      quantityUnit.replaceChildren(new Option(units.length ? 'Select quantity unit' : 'Select a cargo subtype first', ''));
+      units.forEach((unit) => quantityUnit.add(new Option(unit, unit)));
+      quantityUnit.disabled = units.length === 0;
+    }
+
+    function updateSubtypeOptions() {
+      const previousSubtype = cargoSubtype.value;
+      const selectedType = cargoType.value;
+      subtypeOptions.forEach((option) => {
+        option.hidden = option.dataset.cargoType !== selectedType;
+      });
+      cargoSubtype.disabled = !selectedType;
+      if (!subtypeOptions.some((option) => option.value === previousSubtype && option.dataset.cargoType === selectedType)) {
+        cargoSubtype.value = '';
+      }
+      updateUnitOptions();
+    }
+
+    cargoType.addEventListener('change', updateSubtypeOptions);
+    cargoSubtype.addEventListener('change', updateUnitOptions);
+
+    const initialValues = {{ form_values|tojson }};
+    if (initialValues.cargo_type) {
+      cargoType.value = initialValues.cargo_type;
+      updateSubtypeOptions();
+    }
+    if (initialValues.cargo_subtype) {
+      cargoSubtype.value = initialValues.cargo_subtype;
+      updateUnitOptions();
+    }
+    if (initialValues.quantity_unit) {
+      quantityUnit.value = initialValues.quantity_unit;
+    }
+    Object.entries(initialValues).forEach(([name, value]) => {
+      if (['cargo_type', 'cargo_subtype', 'quantity_unit', 'csrf_token'].includes(name)) return;
+      const field = Array.from(document.querySelectorAll('[name]')).find((item) => item.name === name);
+      if (field) field.value = value;
+    });
+
+    const predictionForm = document.querySelector('.prediction-form');
+    const requiredFields = Array.from(predictionForm.querySelectorAll('[required]'));
+    const progressBar = document.getElementById('form-progress-bar');
+    const progressLabel = document.getElementById('form-progress-label');
+    function updateFormProgress() {
+      const completed = requiredFields.filter((field) => field.checkValidity()).length;
+      const percent = requiredFields.length ? Math.round(completed * 100 / requiredFields.length) : 0;
+      progressBar.style.width = `${percent}%`;
+      progressLabel.textContent = `${completed} of ${requiredFields.length} required fields complete`;
+    }
+    predictionForm.addEventListener('input', updateFormProgress);
+    predictionForm.addEventListener('change', updateFormProgress);
+    updateFormProgress();
+  </script>
+</body>
+</html>
