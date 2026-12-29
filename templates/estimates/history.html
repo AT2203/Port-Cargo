@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% if is_admin %}Estimate review queue{% else %}Estimate history{% endif %} — PortCargo</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/shared/workspace.css') }}" />
-  {% if is_admin %}<link rel="stylesheet" href="{{ url_for('static', path='css/admin/admin.css') }}" />{% else %}<link rel="stylesheet" href="{{ url_for('static', path='css/user/user.css') }}" />{% endif %}
 </head>
 <body class="workspace-page {% if is_admin %}admin-page{% else %}user-page{% endif %} history-page">
   <header class="workspace-topbar">
@@ -20,7 +19,7 @@
         </summary>
         <div class="workspace-menu-panel">
           {% if is_admin %}
-          <a href="/admin">Overview</a><a href="/admin/estimates" aria-current="page">Estimate reviews</a><a href="/admin/users">User management</a>
+          <a href="/admin">Overview</a><a href="/admin/estimates" aria-current="page">Estimate reviews</a><a href="/admin/users">Employee directory</a><a href="/admin/users/create">Create account</a>
           {% else %}
           <a href="/dashboard">Overview</a><a href="/predict-cost">New estimate</a><a href="/estimates" aria-current="page">Estimate history</a>
           {% endif %}

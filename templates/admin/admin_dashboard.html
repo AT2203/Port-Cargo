@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Leadership overview — PortCargo</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/shared/workspace.css') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', path='css/admin/admin.css') }}" />
 </head>
 <body class="workspace-page admin-page">
   <header class="workspace-topbar">
@@ -24,7 +23,8 @@
         <div class="workspace-menu-panel">
           <a href="/admin">Overview</a>
           <a href="/admin/estimates">Estimate reviews</a>
-          <a href="/admin/users">User management</a>
+          <a href="/admin/users">Employee directory</a>
+          <a href="/admin/users/create">Create account</a>
           <form action="/logout" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <button class="signout-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>

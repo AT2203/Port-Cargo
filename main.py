@@ -1143,10 +1143,21 @@ async def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     )
 
 
+def _create_account_page(request: Request, user: User, error: str | None = None):
+    return templates.TemplateResponse(
+        request,
+        "admin/create_account.html",
+        {
+            "user": user,
+            "csrf_token": _csrf_token(request),
+            "error": error,
+        },
+    )
+
+
 @app.get("/admin/users", response_class=HTMLResponse)
-async def user_management(
+async def user_directory(
     request: Request,
-    error: str | None = None,
     db: Session = Depends(get_db),
 ):
     user_id = request.session.get("user_id")
@@ -1164,14 +1175,28 @@ async def user_management(
     )
     return templates.TemplateResponse(
         request,
-        "admin/user_management.html",
+        "admin/user_directory.html",
         {
             "user": user,
             "employees": employees,
             "csrf_token": _csrf_token(request),
-            "error": error,
         },
     )
+
+
+@app.get("/admin/users/create", response_class=HTMLResponse)
+async def create_employee_page(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id is not None else None
+    if user is None:
+        request.session.clear()
+        return RedirectResponse("/login", status_code=303)
+    if user.role != UserRole.COO:
+        return RedirectResponse("/dashboard", status_code=303)
+    return _create_account_page(request, user)
 
 
 @app.post("/admin/users")
@@ -1193,33 +1218,33 @@ async def create_employee(
     if user.role != UserRole.COO:
         return RedirectResponse("/dashboard", status_code=303)
     if not _csrf_is_valid(request, csrf_token):
-        return await user_management(request, error="Your form expired. Please try again.", db=db)
+        return _create_account_page(request, user, error="Your form expired. Please try again.")
 
     full_name = full_name.strip()
     username = username.strip().lower()
     email = email.strip().lower()
     employee_id = employee_id.strip()
     if not full_name or len(full_name) > 120:
-        return await user_management(request, error="Enter a name of at most 120 characters.", db=db)
+        return _create_account_page(request, user, error="Enter a name of at most 120 characters.")
     if not re.fullmatch(r"[a-z0-9._-]{3,80}", username):
-        return await user_management(
+        return _create_account_page(
             request,
+            user,
             error="Username must be 3–80 characters: letters, numbers, dots, underscores, or hyphens.",
-            db=db,
         )
     if len(email) > 120 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return await user_management(request, error="Enter a valid email address.", db=db)
+        return _create_account_page(request, user, error="Enter a valid email address.")
     if not employee_id or len(employee_id) > 60:
-        return await user_management(
+        return _create_account_page(
             request,
+            user,
             error="Enter an employee ID of at most 60 characters.",
-            db=db,
         )
     if len(password) < 12 or len(password) > 1024:
-        return await user_management(
+        return _create_account_page(
             request,
+            user,
             error="Password must be between 12 and 1024 characters.",
-            db=db,
         )
 
     db.add(
@@ -1236,12 +1261,12 @@ async def create_employee(
         db.commit()
     except IntegrityError:
         db.rollback()
-        return await user_management(
+        return _create_account_page(
             request,
+            user,
             error="That username, email, or employee ID is already in use.",
-            db=db,
         )
-    return RedirectResponse("/admin/users?created=true", status_code=303)
+    return RedirectResponse("/admin/users/create?created=true", status_code=303)
 
 
 @app.post("/logout")

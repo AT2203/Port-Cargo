@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Employee directory — PortCargo</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/shared/workspace.css') }}" />
+</head>
+<body class="workspace-page admin-page">
+  <header class="workspace-topbar">
+    <a class="brand" href="/" aria-label="PortCargo home">
+      <span class="brand-mark">P</span><span class="brand-name">PORT<span>CARGO</span></span>
+    </a>
+    <div class="topbar-right">
+      <span class="secure-label"><span></span> Secure workspace</span>
+      <span class="topbar-divider"></span>
+      <details class="workspace-menu">
+        <summary aria-label="Open dashboard menu">
+          <span class="avatar avatar--dark">{{ user.full_name[0]|upper }}</span>
+          <span class="menu-user">{{ user.full_name }}<small>COO workspace</small></span>
+          <span class="menu-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="workspace-menu-panel">
+          <a href="/admin">Overview</a>
+          <a href="/admin/estimates">Estimate reviews</a>
+          <a href="/admin/users" aria-current="page">Employee directory</a>
+          <a href="/admin/users/create">Create account</a>
+          <form action="/logout" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="signout-button" type="submit">Sign out <span aria-hidden="true">↗</span></button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="workspace-main management-main">
+    <div class="page-overline"><span class="overline-line"></span> LEADERSHIP / EMPLOYEE DIRECTORY</div>
+    <div class="management-heading" style="justify-content:space-between;align-items:end;display:flex;gap:18px;flex-wrap:wrap;">
+      <div>
+        <p class="eyebrow-dark">PORT TEAM</p>
+        <h1>Employee <span>directory.</span></h1>
+        <p style="max-width:620px;margin:10px 0 0;color:var(--faint);font-size:16px;">Every officer and executive with access to the estimator, in one scannable register.</p>
+      </div>
+      <a class="btn-primary" href="/admin/users/create">Create account <span aria-hidden="true">→</span></a>
+    </div>
+
+    <section class="directory-panel">
+      <div class="directory-heading">
+        <div><p class="eyebrow-dark">TEAM MEMBERS</p><h2>Directory <span>{{ employees|length }}</span></h2></div>
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="employee-search" type="search" placeholder="Search by name, email, username or ID" aria-label="Search employees" /></label>
+      </div>
+      <div class="directory-table-wrap">
+        <table class="directory-table">
+          <thead><tr><th>Employee</th><th>Username / ID</th><th>Role</th><th>Added</th></tr></thead>
+          <tbody id="employee-list">
+            {% for employee in employees %}
+            <tr class="employee-row" data-search="{{ employee.full_name|lower }} {{ employee.username|lower }} {{ employee.email|lower }} {{ employee.employee_id|lower }}">
+              <td><div class="directory-person"><span class="avatar avatar--soft">{{ employee.full_name[0]|upper }}</span><span><strong>{{ employee.full_name }}</strong><small>{{ employee.email }}</small></span></div></td>
+              <td><span class="employee-username">{{ employee.username }}</span><small class="employee-id">{{ employee.employee_id }}</small></td>
+              <td><span class="table-role"><i></i> Officer</span></td>
+              <td class="added-date">{{ employee.created_at.strftime('%b %d, %Y') if employee.created_at else '—' }}</td>
+            </tr>
+            {% else %}
+            <tr class="directory-empty"><td colspan="4"><span class="empty-icon--small">↗</span><strong>No employee accounts yet</strong><p>New accounts will appear here after you create them.</p></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="no-search-results" id="no-search-results" hidden>No team members match that search.</p>
+      </div>
+      <p class="directory-footnote"><span class="footnote-mark">i</span> Employee accounts are created by you and cannot self-register.</p>
+    </section>
+  </main>
+  <footer class="workspace-footer"><span>PORTCARGO / EMPLOYEE DIRECTORY</span><span>Secure port team access</span></footer>
+  <script>
+    const employeeSearch = document.getElementById('employee-search');
+    const employeeRows = document.querySelectorAll('.employee-row');
+    const noResults = document.getElementById('no-search-results');
+    employeeSearch.addEventListener('input', () => {
+      const query = employeeSearch.value.trim().toLowerCase();
+      let visibleCount = 0;
+      employeeRows.forEach((row) => {
+        const matches = row.dataset.search.includes(query);
+        row.hidden = !matches;
+        if (matches) visibleCount += 1;
+      });
+      noResults.hidden = visibleCount > 0 || employeeRows.length === 0;
+    });
+  </script>
+</body>
+</html>
